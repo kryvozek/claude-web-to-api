@@ -1,0 +1,11 @@
+# Secrets / user cookies (NEVER commit these!)
+cookies.txt
+accounts/
+*.cookies.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env

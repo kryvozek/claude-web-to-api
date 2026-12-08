@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claude Web2API</title>
+  <style>
+    :root {
+      --bg: #0f1014;
+      --panel: #171920;
+      --panel-2: #1f222c;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #eceef4;
+      --muted: #9399a8;
+      --accent: #d97757;
+      --accent-hover: #e58768;
+      --accent-soft: rgba(217, 119, 87, 0.14);
+      --green: #4ade80;
+      --red: #f87171;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 300px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    /* Accounts */
+    .account-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .account-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .account-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .account-item.active {
+      background: var(--accent-soft);
+      border-color: rgba(217, 119, 87, 0.45);
+    }
+    .account-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .account-name {
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+    .status-dot.ok { background: var(--green); }
+    .account-org {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 180px;
+    }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    .icon-btn:hover { color: var(--text); background: rgba(255,255,255,0.08); }
+    .icon-btn.danger:hover { color: var(--red); }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-ghost {
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.1); }
+    .btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 8px; }
+
+    select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    select:focus { border-color: var(--accent); }
+
+    .effort-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+    .effort-pill {
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 2px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .effort-pill:hover { color: var(--text); }
+    .effort-pill.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(217, 119, 87, 0.5);
+    }
+
+    .api-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      color: #c7d2fe;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      word-break: break-all;
+    }
+
+    /* Main Chat */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: radial-gradient(circle at top right, rgba(217, 119, 87, 0.07), transparent 45%), var(--bg);
+    }
+
+    .topbar {
+      height: 58px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 16, 20, 0.7);
+      backdrop-filter: blur(10px);
+    }
+    .topbar-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .badge {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-width: 880px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      max-width: 420px;
+      color: var(--muted);
+    }
+    .empty-state h2 {
+      color: var(--text);
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+    .empty-state p { font-size: 14px; line-height: 1.5; }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 85%;
+    }
+    .msg.user { align-self: flex-end; }
+    .msg.assistant { align-self: flex-start; width: 100%; max-width: 100%; }
+
+    .msg-role {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+    .msg.user .msg-role { text-align: right; }
+
+    .bubble {
+      padding: 13px 16px;
+      border-radius: 16px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .msg.user .bubble {
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.assistant .bubble {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .thinking-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .thinking-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--accent);
+      user-select: none;
+    }
+    .thinking-content {
+      margin-top: 6px;
+      white-space: pre-wrap;
+      font-style: italic;
+    }
+
+    .bubble pre {
+      background: #0b0c10;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+      margin: 10px 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+    .bubble code {
+      background: rgba(255,255,255,0.08);
+      padding: 2px 5px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+    .bubble pre code { background: transparent; padding: 0; }
+
+    /* Composer */
+    .composer-wrap {
+      padding: 16px 24px 22px;
+      max-width: 880px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .composer {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+    }
+    .composer:focus-within { border-color: rgba(217, 119, 87, 0.6); }
+    textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14.5px;
+      resize: none;
+      outline: none;
+      max-height: 180px;
+      line-height: 1.5;
+      padding: 4px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 460px;
+      max-width: 92vw;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal h3 { font-size: 16px; }
+    .input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+    .input:focus { border-color: var(--accent); }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .error-text { color: var(--red); font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h1><span class="brand-dot"></span> Claude Web2API</h1>
+      <button class="btn btn-ghost btn-sm" id="newChatBtn">+ New Chat</button>
+    </div>
+
+    <div>
+      <div class="section-label">
+        <span>Accounts</span>
+        <button class="btn btn-ghost btn-sm" id="openAddModalBtn">+ Add</button>
+      </div>
+      <div class="card">
+        <div class="account-list" id="accountList"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">
+        <span>Model</span>
+        <span id="modelSourceBadge" style="font-size:10px;color:var(--green);">live</span>
+      </div>
+      <select id="modelSelect"></select>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Effort</span></div>
+      <div class="effort-grid" id="effortGrid"></div>
+    </div>
+
+    <div style="margin-top:auto;">
+      <div class="section-label"><span>OpenAI-Compatible API</span></div>
+      <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="api-box">
+          <span id="apiUrlText">http://127.0.0.1:8000/v1</span>
+          <button class="btn btn-ghost btn-sm" id="copyApiBtn">Copy</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.4;">
+          Use any OpenAI client with <code>base_url</code> above. Pass <code>X-Account: &lt;name&gt;</code> to target a specific account.
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-info">
+        <span class="badge" id="activeAccountBadge">Connecting...</span>
+        <span class="badge" id="activeModelBadge">—</span>
+        <span class="badge" id="activeEffortBadge">effort: default</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);" id="convStatus">New conversation</div>
+    </header>
+
+    <section class="messages" id="messages">
+      <div class="empty-state" id="emptyState">
+        <h2>Ready to chat</h2>
+        <p>Pick an account, model, and effort level on the left, then send a message — or connect any app to the local OpenAI-compatible API.</p>
+      </div>
+    </section>
+
+    <div class="composer-wrap">
+      <div class="composer">
+        <textarea id="promptInput" rows="1" placeholder="Message Claude... (Enter to send, Shift+Enter for newline)"></textarea>
+        <button class="btn" id="sendBtn">Send</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Add Account Modal -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal">
+      <h3>Add Claude Account</h3>
+      <input class="input" id="accNameInput" placeholder="Account name (e.g. work, personal, alt1)" />
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Upload cookies.txt or paste contents below:</div>
+        <input type="file" id="accFileInput" accept=".txt" style="font-size:12px;color:var(--muted);margin-bottom:8px;" />
+        <textarea class="input" id="accCookiesInput" rows="6" placeholder="# Netscape HTTP Cookie File..."></textarea>
+      </div>
+      <div class="error-text" id="modalError"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="closeModalBtn">Cancel</button>
+        <button class="btn" id="saveAccountBtn">Save &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      activeAccount: null,
+      models: [],
+      model: null,
+      effort: "default",
+      conversationId: null,
+      streaming: false,
+    };
+
+    const el = {
+      accountList: document.getElementById("accountList"),
+      modelSelect: document.getElementById("modelSelect"),
+      modelSourceBadge: document.getElementById("modelSourceBadge"),
+      effortGrid: document.getElementById("effortGrid"),
+      activeAccountBadge: document.getElementById("activeAccountBadge"),
+      activeModelBadge: document.getElementById("activeModelBadge"),
+      activeEffortBadge: document.getElementById("activeEffortBadge"),
+      convStatus: document.getElementById("convStatus"),
+      messages: document.getElementById("messages"),
+      emptyState: document.getElementById("emptyState"),
+      promptInput: document.getElementById("promptInput"),
+      sendBtn: document.getElementById("sendBtn"),
+      newChatBtn: document.getElementById("newChatBtn"),
+      addModal: document.getElementById("addModal"),
+      openAddModalBtn: document.getElementById("openAddModalBtn"),
+      closeModalBtn: document.getElementById("closeModalBtn"),
+      saveAccountBtn: document.getElementById("saveAccountBtn"),
+      accNameInput: document.getElementById("accNameInput"),
+      accFileInput: document.getElementById("accFileInput"),
+      accCookiesInput: document.getElementById("accCookiesInput"),
+      modalError: document.getElementById("modalError"),
+      copyApiBtn: document.getElementById("copyApiBtn"),
+      apiUrlText: document.getElementById("apiUrlText"),
+    };
+
+    el.apiUrlText.textContent = `${window.location.origin}/v1`;
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderMarkdown(text) {
+      let html = escapeHtml(text);
+      html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => `<pre><code>${code}</code></pre>`);
+      html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
+      html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      return html;
+    }
+
+    function renderEfforts(levels) {
+      el.effortGrid.innerHTML = "";
+      levels.forEach(({ id, description }) => {
+        const btn = document.createElement("button");
+        btn.className = `effort-pill ${state.effort === id ? "active" : ""}`;
+        btn.textContent = id;
+        btn.title = description;
+        btn.onclick = () => {
+          state.effort = id;
+          el.activeEffortBadge.textContent = `effort: ${id}`;
+          renderEfforts(levels);
+        };
+        el.effortGrid.appendChild(btn);
+      });
+    }
+
+    function renderAccounts(accounts) {
+      el.accountList.innerHTML = "";
+      if (!accounts.length) {
+        el.accountList.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:6px;">No accounts yet. Click + Add.</div>`;
+        return;
+      }
+      accounts.forEach((acc) => {
+        const row = document.createElement("div");
+        row.className = `account-item ${acc.active ? "active" : ""}`;
+        row.onclick = () => switchAccount(acc.name);
+
+        const meta = document.createElement("div");
+        meta.className = "account-meta";
+        const limitTag = acc.rate_limited
+          ? `<span style="font-size:10px;color:var(--red);margin-left:4px;">(limited)</span>`
+          : "";
+        meta.innerHTML = `
+          <div class="account-name">
+            <span class="status-dot ${acc.rate_limited ? "" : (acc.connected ? "ok" : "")}" style="${acc.rate_limited ? "background:var(--red)" : ""}"></span>
+            <span>${escapeHtml(acc.name)}</span>${limitTag}
+          </div>
+          <div class="account-org">${escapeHtml(acc.org_name || (acc.error ? "Error" : "Click to connect"))}</div>
+        `;
+        row.appendChild(meta);
+
+        if (!acc.is_root_default) {
+          const del = document.createElement("button");
+          del.className = "icon-btn danger";
+          del.textContent = "✕";
+          del.title = "Delete account";
+          del.onclick = async (e) => {
+            e.stopPropagation();
+            await fetch(`/api/accounts/${encodeURIComponent(acc.name)}`, { method: "DELETE" });
+            await loadStatus();
+          };
+          row.appendChild(del);
+        }
+        el.accountList.appendChild(row);
+      });
+    }
+
+    function renderModels(models, fetchedLive) {
+      state.models = models;
+      el.modelSelect.innerHTML = "";
+      el.modelSourceBadge.textContent = fetchedLive ? "autofetched" : "fallback";
+      models.forEach((m) => {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        opt.textContent = m.name;
+        el.modelSelect.appendChild(opt);
+      });
+      if (models.length) {
+        state.model = models[0].id;
+        el.modelSelect.value = state.model;
+        el.activeModelBadge.textContent = state.model;
+      }
+    }
+
+    async function loadStatus() {
+      const res = await fetch("/api/status");
+      const data = await res.json();
+      renderAccounts(data.accounts || []);
+      renderModels(data.models || [], data.fetched_live);
+      renderEfforts(data.effort_levels || []);
+      if (data.active_account) {
+        state.activeAccount = data.active_account.name;
+        el.activeAccountBadge.textContent = `${data.active_account.name} (${data.active_account.org_name})`;
+      } else {
+        el.activeAccountBadge.textContent = data.error || "No active account";
+      }
+    }
+
+    async function switchAccount(name) {
+      el.activeAccountBadge.textContent = `Switching to ${name}...`;
+      const res = await fetch(`/api/accounts/${encodeURIComponent(name)}/select`, { method: "POST" });
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.detail || "Failed to switch account");
+      }
+      resetChat();
+      await loadStatus();
+    }
+
+    function resetChat() {
+      state.conversationId = null;
+      el.convStatus.textContent = "New conversation";
+      el.messages.innerHTML = "";
+      el.messages.appendChild(el.emptyState);
+    }
+
+    function appendMessage(role, text = "") {
+      if (el.emptyState.parentNode) el.emptyState.remove();
+      const wrap = document.createElement("div");
+      wrap.className = `msg ${role}`;
+      wrap.innerHTML = `
+        <div class="msg-role">${role === "user" ? "You" : "Claude"}</div>
+        <div class="bubble"></div>
+      `;
+      const bubble = wrap.querySelector(".bubble");
+      if (text) bubble.innerHTML = renderMarkdown(text);
+      el.messages.appendChild(wrap);
+      el.messages.scrollTop = el.messages.scrollHeight;
+      return bubble;
+    }
+
+    async function sendMessage() {
+      const text = el.promptInput.value.trim();
+      if (!text || state.streaming || !state.model) return;
+
+      state.streaming = true;
+      el.sendBtn.disabled = true;
+      el.promptInput.value = "";
+      el.promptInput.style.height = "auto";
+
+      appendMessage("user", text);
+      const bubble = appendMessage("assistant", "");
+
+      let thinkingText = "";
+      let answerText = "";
+      let thinkingDetails = null;
+      let answerDiv = document.createElement("div");
+      bubble.appendChild(answerDiv);
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: text,
+            model: state.model,
+            effort: state.effort,
+            conversation_id: state.conversationId,
+            account: state.activeAccount,
+          }),
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          answerDiv.innerHTML = `<span class="error-text">${escapeHtml(err.detail || "Request failed")}</span>`;
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+
+          for (const line of lines) {
+            if (!line.startsWith("data:")) continue;
+            const raw = line.slice(5).trim();
+            if (!raw) continue;
+            const evt = JSON.parse(raw);
+
+            if (evt.type === "meta") {
+              state.conversationId = evt.conversation_id;
+              el.convStatus.textContent = evt.switched_from
+                ? `Auto-switched from ${evt.switched_from} → ${evt.account}`
+                : `Chat ${evt.conversation_id.slice(0, 8)}...`;
+              if (evt.switched_from) {
+                state.activeAccount = evt.account;
+                el.activeAccountBadge.textContent = `${evt.account} (${evt.org_name || ""})`;
+                loadStatus();
+              }
+            } else if (evt.type === "thinking") {
+              if (!thinkingDetails) {
+                thinkingDetails = document.createElement("details");
+                thinkingDetails.className = "thinking-box";
+                thinkingDetails.open = true;
+                thinkingDetails.innerHTML = `<summary>Thinking</summary><div class="thinking-content"></div>`;
+                bubble.insertBefore(thinkingDetails, answerDiv);
+              }
+              thinkingText += evt.text;
+              thinkingDetails.querySelector(".thinking-content").textContent = thinkingText;
+            } else if (evt.type === "text") {
+              answerText += evt.text;
+              answerDiv.innerHTML = renderMarkdown(answerText);
+            } else if (evt.type === "error") {
+              answerDiv.innerHTML += `<div class="error-text">${escapeHtml(evt.message)}</div>`;
+            }
+            el.messages.scrollTop = el.messages.scrollHeight;
+          }
+        }
+      } catch (err) {
+        answerDiv.innerHTML = `<span class="error-text">${escapeHtml(String(err))}</span>`;
+      } finally {
+        state.streaming = false;
+        el.sendBtn.disabled = false;
+        el.promptInput.focus();
+      }
+    }
+
+    // Events
+    el.modelSelect.onchange = () => {
+      state.model = el.modelSelect.value;
+      el.activeModelBadge.textContent = state.model;
+      resetChat();
+    };
+    el.newChatBtn.onclick = resetChat;
+    el.sendBtn.onclick = sendMessage;
+    el.promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+    el.promptInput.addEventListener("input", () => {
+      el.promptInput.style.height = "auto";
+      el.promptInput.style.height = Math.min(el.promptInput.scrollHeight, 180) + "px";
+    });
+
+    el.copyApiBtn.onclick = async () => {
+      await navigator.clipboard.writeText(el.apiUrlText.textContent);
+      el.copyApiBtn.textContent = "Copied!";
+      setTimeout(() => (el.copyApiBtn.textContent = "Copy"), 1500);
+    };
+
+    // Modal events
+    el.openAddModalBtn.onclick = () => {
+      el.modalError.textContent = "";
+      el.accNameInput.value = "";
+      el.accCookiesInput.value = "";
+      el.accFileInput.value = "";
+      el.addModal.classList.add("open");
+    };
+    el.closeModalBtn.onclick = () => el.addModal.classList.remove("open");
+    el.accFileInput.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      el.accCookiesInput.value = await file.text();
+      if (!el.accNameInput.value) {
+        el.accNameInput.value = file.name.replace(/\.txt$/i, "");
+      }
+    };
+    el.saveAccountBtn.onclick = async () => {
+      el.modalError.textContent = "";
+      const name = el.accNameInput.value.trim();
+      const cookies_text = el.accCookiesInput.value.trim();
+      if (!name || !cookies_text) {
+        el.modalError.textContent = "Please provide both an account name and cookies.txt content.";
+        return;
+      }
+      el.saveAccountBtn.disabled = true;
+      el.saveAccountBtn.textContent = "Connecting...";
+      try {
+        const res = await fetch("/api/accounts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, cookies_text }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          el.modalError.textContent = data.detail || "Failed to add account";
+          return;
+        }
+        el.addModal.classList.remove("open");
+        resetChat();
+        await loadStatus();
+      } finally {
+        el.saveAccountBtn.disabled = false;
+        el.saveAccountBtn.textContent = "Save & Connect";
+      }
+    };
+
+    loadStatus();
+  </script>
+</body>
+</html>
